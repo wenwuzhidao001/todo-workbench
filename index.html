@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人待办工作台</title>
+<style>
+  :root{
+    --primary:#2563eb; --primary-dark:#1e40af; --primary-light:#dbeafe;
+    --bg:#f1f5f9; --card:#ffffff; --border:#e2e8f0; --text:#1e293b; --text-sub:#64748b;
+    --green:#16a34a; --red:#dc2626; --orange:#ea580c; --amber:#d97706;
+    --shadow:0 1px 3px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  .wrap{max-width:1400px;margin:0 auto;padding:20px 24px 60px}
+
+  /* ===== 顶部 ===== */
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .title h1{font-size:22px;font-weight:700;color:var(--primary-dark)}
+  .title p{font-size:13px;color:var(--text-sub);margin-top:4px}
+  .header-actions{display:flex;gap:10px;align-items:center}
+  .btn{border:0;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer;font-weight:500;transition:.15s}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-dark)}
+  .btn-ghost{background:#fff;color:var(--text);border:1px solid var(--border)}
+  .btn-ghost:hover{border-color:var(--primary);color:var(--primary)}
+  .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+
+  /* ===== 概览卡片 ===== */
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:18px}
+  .stat-card{background:var(--card);border-radius:12px;padding:16px;box-shadow:var(--shadow);border-left:4px solid var(--primary)}
+  .stat-card .num{font-size:26px;font-weight:700;margin-top:2px}
+  .stat-card .label{font-size:13px;color:var(--text-sub)}
+  .stat-card.warn{border-left-color:var(--orange)} .stat-card.warn .num{color:var(--orange)}
+  .stat-card.danger{border-left-color:var(--red)} .stat-card.danger .num{color:var(--red)}
+  .stat-card.done{border-left-color:var(--green)} .stat-card.done .num{color:var(--green)}
+  .stat-card.urgent{border-left-color:var(--amber)} .stat-card.urgent .num{color:var(--amber)}
+
+  /* ===== 提醒横幅 ===== */
+  .remind-banner{background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1px solid #fed7aa;border-radius:12px;padding:14px 16px;margin-bottom:18px;display:none}
+  .remind-banner.show{display:block}
+  .remind-banner h3{font-size:14px;color:var(--orange);margin-bottom:8px}
+  .remind-item{font-size:13px;padding:6px 10px;border-radius:8px;background:#fff;margin:6px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .remind-item .tag{font-size:11px;padding:2px 8px;border-radius:10px;color:#fff}
+  .tag-overdue{background:var(--red)} .tag-due{background:var(--orange)} .tag-iu{background:var(--primary)}
+
+  /* ===== 分类 Tab ===== */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .tab{padding:8px 16px;border-radius:20px;background:#fff;border:1px solid var(--border);font-size:13px;cursor:pointer;color:var(--text-sub)}
+  .tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .tab .cnt{opacity:.75;font-size:12px;margin-left:4px}
+
+  /* ===== 工具行 ===== */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .toolbar input[type=search]{flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fff}
+  .toolbar select{padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:#fff;color:var(--text)}
+  .seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:#fff;padding:9px 14px;font-size:13px;cursor:pointer;color:var(--text-sub)}
+  .seg button.active{background:var(--primary-light);color:var(--primary-dark);font-weight:600}
+
+  /* ===== 表格 ===== */
+  .table-card{background:var(--card);border-radius:12px;box-shadow:var(--shadow);overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:1180px}
+  thead th{background:#f8fafc;color:var(--text-sub);font-weight:600;text-align:left;padding:11px 10px;white-space:nowrap;border-bottom:1px solid var(--border)}
+  tbody td{padding:11px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+  tbody tr:hover{background:#f8fafc}
+  tbody tr.done{opacity:.55}
+  tbody tr.done .title{text-decoration:line-through}
+  .title-cell{max-width:220px}
+  .title{font-weight:600}
+  .sub{font-size:11px;color:var(--text-sub);margin-top:2px}
+  .sub-list{display:flex;flex-direction:column;gap:4px;min-width:170px}
+  .sub-count{font-size:11px;color:var(--text-sub);margin-bottom:3px}
+  .sub-item{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+  .sub-item input[type=checkbox]{width:13px;height:13px;accent-color:var(--primary);cursor:pointer;margin:0}
+  .sub-item .sub-txt{flex:1;line-height:1.35;word-break:break-word}
+  .sub-item.done .sub-txt{text-decoration:line-through;color:var(--text-sub)}
+  .sub-empty{font-size:12px;color:var(--text-sub)}
+  .badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px}
+  .b-hi{background:#fee2e2;color:var(--red)} .b-mid{background:#fef3c7;color:var(--amber)} .b-lo{background:#e2e8f0;color:var(--text-sub)}
+  .cat-tag{display:inline-block;padding:3px 10px;border-radius:6px;font-size:12px;background:var(--primary-light);color:var(--primary-dark)}
+  .cat-tag.personal{background:#fce7f3;color:#be185d}
+  .progress-wrap{display:flex;align-items:center;gap:8px;min-width:110px}
+  .progress-bar{flex:1;height:6px;background:#e2e8f0;border-radius:4px;overflow:hidden}
+  .progress-bar i{display:block;height:100%;background:var(--primary);border-radius:4px}
+  .progress-txt{font-size:12px;width:38px;text-align:right}
+  .status{font-weight:600}
+  .s-overdue{color:var(--red)} .s-due{color:var(--orange)} .s-ok{color:var(--green)} .s-done{color:var(--text-sub)}
+  .ops{display:flex;gap:6px}
+  .icon-btn{border:1px solid var(--border);background:#fff;border-radius:6px;padding:5px 9px;font-size:12px;cursor:pointer;color:var(--text-sub)}
+  .icon-btn:hover{border-color:var(--primary);color:var(--primary)}
+  .icon-btn.del:hover{border-color:var(--red);color:var(--red)}
+  .empty{text-align:center;padding:50px 0;color:var(--text-sub);font-size:14px}
+
+  /* ===== 矩阵视图 ===== */
+  .matrix{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .quad{background:var(--card);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
+  .quad h4{font-size:14px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  .quad.q1 h4{color:var(--red)} .quad.q2 h4{color:var(--primary)} .quad.q3 h4{color:var(--orange)} .quad.q4 h4{color:var(--text-sub)}
+  .m-card{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+  .m-card .m-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}
+  .m-card .m-title{font-weight:600}
+  .m-card .m-meta{font-size:12px;color:var(--text-sub)}
+
+  /* ===== 模态框 ===== */
+  .modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow-y:auto}
+  .modal-mask.show{display:flex}
+  .modal{background:#fff;border-radius:14px;width:100%;max-width:760px;box-shadow:0 20px 50px rgba(15,23,42,.25)}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--border)}
+  .modal-head h3{font-size:17px}
+  .modal-body{padding:20px 22px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field.full{grid-column:1/-1}
+  .field label{font-size:13px;font-weight:600;color:var(--text)}
+  .field label .req{color:var(--red)}
+  .field input,.field select,.field textarea{padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit}
+  .field textarea{resize:vertical}
+  .modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 22px;border-top:1px solid var(--border)}
+  .hint{font-size:12px;color:var(--text-sub)}
+  .lead-warn{font-size:12px;color:var(--red);display:none}
+  .lead-warn.show{display:block}
+
+  @media(max-width:900px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .matrix{grid-template-columns:1fr}
+    .modal-body{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 顶部 -->
+  <header>
+    <div class="title">
+      <h1>📋 个人待办工作台</h1>
+      <p>工作（研发项目 / 精益 / 市场销售）与个人事务统一管理，重要紧急事项自动提前提醒</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-ghost" id="btnNotify" title="开启浏览器桌面提醒">🔔 开启提醒</button>
+      <button class="btn btn-ghost" id="btnTest" title="发一条测试通知，验证桌面提醒是否打通">🔔 测试通知</button>
+      <button class="btn btn-ghost" id="btnExport">导出</button>
+      <button class="btn btn-ghost" id="btnImport">导入</button>
+      <input type="file" id="fileInput" accept=".json" hidden>
+      <button class="btn btn-primary" id="btnAdd">＋ 新增待办</button>
+    </div>
+  </header>
+
+  <!-- 概览 -->
+  <section class="stats" id="stats"></section>
+
+  <div id="localModeTip" style="background:#eef4ff;border:1px solid #c7dcfb;color:#2b5a9e;border-radius:10px;padding:9px 13px;font-size:13px;margin:12px 0;">
+    📌 当前为<b>本地存储模式</b>：新增/编辑/勾选只保存在本机浏览器；微信定时推送以仓库快照为准，更新待办后请点「导出」生成 JSON 并同步到仓库。
+  </div>
+
+  <!-- 提醒横幅 -->
+  <section class="remind-banner" id="remindBanner">
+    <h3>⚠️ 待提醒事项</h3>
+    <div id="remindList"></div>
+  </section>
+
+  <!-- 分类 Tab -->
+  <nav class="tabs" id="tabs"></nav>
+
+  <!-- 工具行 -->
+  <div class="toolbar">
+    <input type="search" id="searchBox" placeholder="搜索事项标题、二级分类、备注…">
+    <select id="statusFilter">
+      <option value="">全部状态</option>
+      <option value="未完成">未完成</option>
+      <option value="已完成">已完成</option>
+    </select>
+    <select id="priorityFilter">
+      <option value="">全部优先级</option>
+      <option value="iu">重要且紧急</option>
+      <option value="imp">重要不紧急</option>
+      <option value="urg">紧急不重要</option>
+    </select>
+    <div class="seg">
+      <button id="viewTable" class="active">表格视图</button>
+      <button id="viewMatrix">四象限视图</button>
+    </div>
+  </div>
+
+  <!-- 表格视图 -->
+  <div class="table-card" id="tableView">
+    <table>
+      <thead>
+        <tr>
+          <th>事项</th><th>一级分类</th><th>二级分类</th><th>发生日期</th>
+          <th>要求完成时间</th><th>重要度</th><th>紧急度</th>
+          <th>目前进度</th><th>进展明细</th><th>完成情况</th><th>提醒提前期</th><th>状态</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="tableEmpty" style="display:none">暂无符合条件的待办事项</div>
+  </div>
+
+  <!-- 矩阵视图 -->
+  <div class="matrix" id="matrixView" style="display:none"></div>
+</div>
+
+<!-- 新增/编辑模态框 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">新增待办</h3>
+      <button class="icon-btn" id="btnCloseModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field full">
+        <label>事项标题 <span class="req">*</span></label>
+        <input type="text" id="f_title" placeholder="例如：完成固态电池 A 样结项评审材料">
+      </div>
+      <div class="field">
+        <label>一级分类 <span class="req">*</span></label>
+        <select id="f_level1">
+          <option value="工作">工作</option>
+          <option value="个人">个人</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>二级分类 <span class="req">*</span></label>
+        <select id="f_level2"></select>
+      </div>
+      <div class="field">
+        <label>发生日期</label>
+        <input type="date" id="f_created">
+      </div>
+      <div class="field">
+        <label>要求完成时间（外部期限）</label>
+        <input type="date" id="f_due">
+      </div>
+      <div class="field">
+        <label>计划完成时间（自定排期）</label>
+        <input type="date" id="f_plan">
+      </div>
+      <div class="field">
+        <label>重要度 <span class="req">*</span></label>
+        <select id="f_importance">
+          <option value="高">高</option><option value="中">中</option><option value="低">低</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>紧急度 <span class="req">*</span></label>
+        <select id="f_urgency">
+          <option value="高">高</option><option value="中">中</option><option value="低">低</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>提醒提前期（天）<span class="req">*</span></label>
+        <input type="number" id="f_lead" min="0" step="1" value="1">
+        <span class="lead-warn" id="leadWarn">重要且紧急事项，提醒提前期至少为 1 天</span>
+      </div>
+      <div class="field">
+        <label>目前进度（%）</label>
+        <input type="range" id="f_progress" min="0" max="100" step="5" value="0">
+        <span class="hint" id="progressLabel">0%</span>
+      </div>
+      <div class="field">
+        <label>完成情况</label>
+        <select id="f_status">
+          <option value="未完成">未完成</option>
+          <option value="已完成">已完成</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label>子事项清单（每行一条，保存后可在表格里勾选）</label>
+        <textarea id="f_subs" rows="4" placeholder="每行一条子事项，例如：&#10;整理清单，确认参会人员&#10;约日程&#10;打印评审表"></textarea>
+      </div>
+      <div class="field full">
+        <label>备注</label>
+        <textarea id="f_note" rows="2" placeholder="补充说明、关联人、交付物等"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="btnCancel">取消</button>
+      <button class="btn btn-primary" id="btnSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= 数据层 ================= */
+/* ================= 云端配置（接入腾讯云开发 CloudBase 后填入环境 ID） ================= */
+// GitHub 仓库 raw 快照地址（私有仓匿名不可读，读不到时自动走本机本地模式）
+const REPO_RAW = "https://raw.githubusercontent.com/wenwuzhidao001/todo-workbench/main/todos.json";
+
+const STORE_KEY = "todo_workbench_v1";
+const WORK_L2 = ["研发项目","精益","市场销售"];
+const PERSONAL_L2 = ["生活","健康","学习","家庭","财务","其他"];
+
+const SAMPLE = [
+  {id:uid(), title:"固态电池 A 样结项评审材料定稿", level1:"工作", level2:"研发项目",
+   created:"2026-11-25", due:"2026-12-02", plan:"2026-12-01", importance:"高", urgency:"高",
+   progress:60, status:"未完成", lead:2, note:"含试验数据汇总与结项 PPT", notified:""},
+  {id:uid(), title:"产线 6S 月度自查与问题整改", level1:"工作", level2:"精益",
+   created:"2026-11-28", due:"2026-12-05", plan:"", importance:"中", urgency:"中",
+   progress:30, status:"未完成", lead:1, note:"对照 6S 检查表逐项拍照留档", notified:""},
+  {id:uid(), title:"客户年度报价方案核对发出", level1:"工作", level2:"市场销售",
+   created:"2026-11-29", due:"2026-11-30", plan:"", importance:"高", urgency:"高",
+   progress:80, status:"未完成", lead:1, note:"待财务确认材料成本", notified:""},
+  {id:uid(), title:"标准工时测定：装配工位 3", level1:"工作", level2:"精益",
+   created:"2026-11-20", due:"2026-12-10", plan:"2026-12-08", importance:"中", urgency:"低",
+   progress:15, status:"未完成", lead:3, note:"MTM-UAS 编码赋值", notified:""},
+  {id:uid(), title:"体检报告复查（肺部结节随访）", level1:"个人", level2:"健康",
+   created:"2026-11-15", due:"2026-12-15", plan:"", importance:"高", urgency:"中",
+   progress:0, status:"未完成", lead:7, note:"带既往 CT 片对比", notified:""},
+  {id:uid(), title:"缴纳本月房贷与信用卡账单", level1:"个人", level2:"财务",
+   created:"2026-11-26", due:"2026-12-08", plan:"", importance:"中", urgency:"中",
+   progress:0, status:"未完成", lead:3, note:"", notified:""}
+];
+
+function uid(){ return "t"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+/* ---------- 本地缓存（离线兜底 + 暂存） ---------- */
+function readLocal(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ const d = JSON.parse(raw); if(Array.isArray(d)) return d; }
+  }catch(e){}
+  return SAMPLE.slice();
+}
+function writeLocal(list){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(list)); }catch(e){} }
+
+/* 本机桌面通知去重记录：只存本机浏览器，不写云端；云端 notified 字段由云函数微信推送维护 */
+const NOTIFIED_KEY = "todo_notified_v1";
+function readNotifiedSeen(){
+  try{ const raw=localStorage.getItem(NOTIFIED_KEY); if(raw){ const d=JSON.parse(raw); if(d&&typeof d==="object"&&!Array.isArray(d)) return d; } }catch(e){}
+  return {};
+}
+function writeNotifiedSeen(obj){ try{ localStorage.setItem(NOTIFIED_KEY, JSON.stringify(obj)); }catch(e){} }
+
+/* ---------- 云端适配（GitHub 仓库 raw 快照） ---------- */
+/* 纯静态前端无法安全提交仓库：新增/编辑/删除只写本机 localStorage；
+   仓库 todos.json 作为定时推送的快照源，需通过导出文件在仓库侧更新。 */
+let cloudReady = false;
+
+async function fetchRemote(){
+  const resp = await fetch(REPO_RAW);
+  if(!resp.ok) throw new Error("HTTP "+resp.status);
+  return await resp.json();
+}
+
+async function initCloud(){
+  try{
+    const list = await fetchRemote();
+    cloudReady = Array.isArray(list);
+  }catch(e){ console.warn("仓库快照不可达，已切换本地模式", e); cloudReady = false; }
+  return cloudReady;
+}
+
+const cloud = {
+  async fetchAll(){ return await fetchRemote(); },
+  async upsert(){ /* 静态前端不回写仓库，仅存本机 */ },
+  async remove(){ /* 静态前端不回写仓库，仅存本机 */ },
+  async replaceAll(){ /* 静态前端不回写仓库，仅存本机 */ }
+};
+
+/* ---------- 统一持久化：先写本地缓存，再异步同步云端 ---------- */
+async function persistUpsert(rec){
+  writeLocal(state.list);
+  if(cloudReady){ try{ await cloud.upsert(rec); }catch(e){ console.warn("云端保存失败", e); } }
+}
+async function persistRemove(id){
+  writeLocal(state.list);
+  if(cloudReady){ try{ await cloud.remove(id); }catch(e){ console.warn("云端删除失败", e); } }
+}
+async function persistReplaceAll(){
+  writeLocal(state.list);
+  if(cloudReady){ try{ await cloud.replaceAll(state.list); }catch(e){ console.warn("云端同步失败", e); } }
+}
+
+let state = { list: [], tab:"全部", view:"table", search:"", status:"", priority:"", editingId:null };
+
+async function boot(){
+  await initCloud();
+  let list = readLocal(); // 本机缓存优先
+  if(cloudReady){
+    try{
+      const remote = await cloud.fetchAll();
+      // 仅当本机无缓存时，才采用仓库远端快照，避免覆盖本机尚未上传的改动
+      if((!list || !list.length) && Array.isArray(remote) && remote.length) list = remote;
+    }catch(e){ console.warn("远端读取失败，使用本地缓存", e); }
+  }
+  state.list = list;
+  reconcileAll();
+  render();
+  fireNotifications();
+}
+
+/* 定时拉取仓库快照；本机已有数据时不覆盖，改动仍以本机为准 */
+async function syncFromCloud(){
+  if(!cloudReady) return;
+  try{
+    const remote = await cloud.fetchAll();
+    if(Array.isArray(remote) && remote.length && (!state.list || !state.list.length)){
+      state.list = remote; reconcileAll(); render();
+    }
+  }catch(e){ console.warn("云端同步失败", e); }
+}
+
+/* ================= 工具函数 ================= */
+function daysLeft(dateStr){
+  if(!dateStr) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const d = new Date(dateStr); d.setHours(0,0,0,0);
+  return Math.round((d - today)/86400000);
+}
+function effectiveDate(t){ return t.plan || t.due || ""; }
+function isIU(t){ return t.importance==="高" && t.urgency==="高"; }
+function subsOf(t){ return Array.isArray(t.subs)?t.subs.filter(x=>x&&typeof x==="object"):[]; }
+function subStat(t){
+  const s = subsOf(t);
+  const done = s.filter(x=>x.done).length;
+  return { total:s.length, done, pct: s.length? Math.round(done/s.length*100):null };
+}
+function effProgress(t){ const st=subStat(t); return st.pct!==null? st.pct : (Number(t.progress)||0); }
+function reconcileStatus(t){
+  const st=subStat(t);
+  if(!st.total) return false;
+  let changed=false;
+  const pct=Math.round(st.done/st.total*100);
+  if(t.progress!==pct){ t.progress=pct; changed=true; }
+  if(st.done===st.total){
+    if(t.status!=="已完成"){ t.status="已完成"; changed=true; }
+    if(t.progress!==100){ t.progress=100; changed=true; }
+  }else if(t.status==="已完成"){
+    t.status="未完成"; changed=true; // 非全部完成却标了已完成，自动退回未完成
+  }
+  return changed;
+}
+function reconcileAll(){ state.list.forEach(t=>{ if(reconcileStatus(t)) persistUpsert(t); }); }
+
+function calcStatus(t){
+  if(t.status==="已完成") return {key:"done", label:"已完成", cls:"s-done", left:null};
+  const left = daysLeft(effectiveDate(t));
+  if(left===null) return {key:"none", label:"未排期", cls:"s-ok", left:null};
+  if(left < 0) return {key:"overdue", label:"已逾期 "+(-left)+" 天", cls:"s-overdue", left};
+  const lead = Number(t.lead||0);
+  if(left <= lead) return {key:"due", label:"剩 "+left+" 天（提醒中）", cls:"s-due", left};
+  return {key:"ok", label:"剩 "+left+" 天", cls:"s-ok", left};
+}
+
+/* ================= 渲染：概览 ================= */
+function renderStats(){
+  const L = state.list;
+  const active = L.filter(t=>t.status!=="已完成");
+  const done = L.filter(t=>t.status==="已完成").length;
+  let due=0, overdue=0, iu=0;
+  active.forEach(t=>{
+    const s = calcStatus(t);
+    if(s.key==="overdue") overdue++;
+    if(s.key==="due") due++;
+    if(isIU(t)) iu++;
+  });
+  const cards = [
+    {label:"全部待办", num:L.length, cls:""},
+    {label:"进行中", num:active.length, cls:"done"},
+    {label:"已完成", num:done, cls:"done"},
+    {label:"临期 / 逾期", num:due+overdue, cls:"warn"},
+    {label:"重要且紧急", num:iu, cls:"urgent"}
+  ];
+  document.getElementById("stats").innerHTML = cards.map(c=>
+    `<div class="stat-card ${c.cls}"><div class="label">${c.label}</div><div class="num">${c.num}</div></div>`
+  ).join("");
+}
+
+/* ================= 渲染：Tab ================= */
+function renderTabs(){
+  const tabs = [
+    {key:"全部", label:"全部"},
+    {key:"研发项目", label:"工作 · 研发项目"},
+    {key:"精益", label:"工作 · 精益"},
+    {key:"市场销售", label:"工作 · 市场销售"},
+    {key:"个人", label:"个人"}
+  ];
+  const count = k => state.list.filter(t=> k==="全部" ? true : k==="个人" ? t.level1==="个人" : t.level2===k).length;
+  document.getElementById("tabs").innerHTML = tabs.map(t=>
+    `<div class="tab ${state.tab===t.key?"active":""}" data-tab="${t.key}">${t.label}<span class="cnt">${count(t.key)}</span></div>`
+  ).join("");
+  document.querySelectorAll(".tab").forEach(el=>el.onclick=()=>{ state.tab=el.dataset.tab; render(); });
+}
+
+/* ================= 筛选 ================= */
+function filtered(){
+  let L = state.list.slice();
+  if(state.tab==="个人") L = L.filter(t=>t.level1==="个人");
+  else if(state.tab!=="全部") L = L.filter(t=>t.level2===state.tab);
+  if(state.status) L = L.filter(t=>t.status===state.status);
+  if(state.priority==="iu") L = L.filter(isIU);
+  if(state.priority==="imp") L = L.filter(t=>t.importance==="高" && t.urgency!=="高");
+  if(state.priority==="urg") L = L.filter(t=>t.urgency==="高" && t.importance!=="高");
+  if(state.search){
+    const q = state.search.toLowerCase();
+    L = L.filter(t=>(t.title+t.level2+(t.note||"")+subsOf(t).map(x=>x.text).join(" ")).toLowerCase().includes(q));
+  }
+  // 排序：未完成优先 → 重要紧急 → 截止时间近
+  const rank = t => t.status==="已完成" ? 1 : 0;
+  L.sort((a,b)=> rank(a)-rank(b) || (isIU(b)?1:0)-(isIU(a)?1:0) || (daysLeft(effectiveDate(a))??9999)-(daysLeft(effectiveDate(b))??9999));
+  return L;
+}
+
+/* ================= 渲染：表格 ================= */
+function badge(v){
+  const cls = v==="高"?"b-hi":v==="中"?"b-mid":"b-lo";
+  return `<span class="badge ${cls}">${v}</span>`;
+}
+function renderTable(){
+  const L = filtered();
+  const tb = document.getElementById("tbody");
+  document.getElementById("tableEmpty").style.display = L.length?"none":"block";
+  tb.innerHTML = L.map(t=>{
+    const s = calcStatus(t);
+    const catCls = t.level1==="个人"?"personal":"";
+    const subs = subsOf(t);
+    const st = subStat(t);
+    const pct = effProgress(t);
+    const subHtml = subs.length
+      ? `<div class="sub-count">已完成 ${st.done}/${st.total}</div><div class="sub-list">${subs.map((x,i)=>`<label class="sub-item ${x.done?'done':''}"><input type="checkbox" data-sub="${t.id}" data-idx="${i}" ${x.done?'checked':''}><span class="sub-txt">${esc(x.text)}</span></label>`).join("")}</div>`
+      : `<span class="sub-empty">—</span>`;
+    return `<tr class="${t.status==='已完成'?'done':''}">
+      <td class="title-cell"><div class="title">${esc(t.title)}</div>${t.note?`<div class="sub">${esc(t.note)}</div>`:""}</td>
+      <td><span class="cat-tag ${catCls}">${t.level1}</span></td>
+      <td>${esc(t.level2)}</td>
+      <td>${t.created||"—"}</td>
+      <td>${t.due||"—"}</td>
+      <td>${badge(t.importance)}</td>
+      <td>${badge(t.urgency)}</td>
+      <td><div class="progress-wrap"><div class="progress-bar"><i style="width:${pct}%"></i></div><span class="progress-txt">${pct}%</span></div></td>
+      <td class="sub-cell">${subHtml}</td>
+      <td class="status">${t.status}</td>
+      <td>${t.lead} 天</td>
+      <td class="status ${s.cls}">${s.label}</td>
+      <td><div class="ops">
+        <button class="icon-btn" data-act="edit" data-id="${t.id}">编辑</button>
+        <button class="icon-btn" data-act="toggle" data-id="${t.id}">${t.status==="已完成"?"撤销":"完成"}</button>
+        <button class="icon-btn del" data-act="del" data-id="${t.id}">删除</button>
+      </div></td>
+    </tr>`;
+  }).join("");
+  tb.querySelectorAll("button").forEach(b=>b.onclick=()=>handleAct(b.dataset.act,b.dataset.id));
+  tb.querySelectorAll("input[type=checkbox][data-sub]").forEach(c=>c.onchange=()=>toggleSub(c.dataset.sub, Number(c.dataset.idx), c.checked));
+}
+
+/* ================= 渲染：矩阵 ================= */
+function renderMatrix(){
+  const L = filtered();
+  const qs = {q1:[],q2:[],q3:[],q4:[]};
+  L.forEach(t=>{
+    const imp=t.importance==="高", urg=t.urgency==="高";
+    if(imp&&urg) qs.q1.push(t); else if(imp&&!urg) qs.q2.push(t);
+    else if(!imp&&urg) qs.q3.push(t); else qs.q4.push(t);
+  });
+  const titles={q1:"① 重要且紧急（立即做）",q2:"② 重要不紧急（计划做）",q3:"③ 紧急不重要（授权/速办）",q4:"④ 不重要不紧急（减少做）"};
+  document.getElementById("matrixView").innerHTML = Object.keys(qs).map(k=>`
+    <div class="quad ${k}"><h4>${titles[k]}（${qs[k].length}）</h4>
+      ${qs[k].map(t=>{const s=calcStatus(t);const st=subStat(t);const subTxt=st.total?`｜ 子项 ${st.done}/${st.total}`:"";return `
+        <div class="m-card">
+          <div class="m-top"><span class="m-title">${esc(t.title)}</span><span class="m-meta ${s.cls}">${s.label}</span></div>
+          <div class="m-meta">${t.level1} · ${esc(t.level2)} ｜ 计划 ${t.plan||t.due||"未排期"} ｜ 进度 ${effProgress(t)}%${subTxt} ｜ ${t.status}</div>
+        </div>`;}).join("")||'<div class="m-meta">暂无事项</div>'}
+    </div>`).join("");
+  document.getElementById("matrixView").querySelectorAll(".m-card").forEach((c,i)=>{c.style.cursor="pointer";});
+}
+
+/* ================= 提醒横幅 ================= */
+function renderRemind(){
+  const notifOn = ("Notification" in window) && Notification.permission==="granted";
+  const list = state.list.filter(t=>t.status!=="已完成");
+  const hits = [];
+  list.forEach(t=>{
+    const s = calcStatus(t);
+    if(s.key==="overdue" || s.key==="due") hits.push({t,s});
+  });
+  const box = document.getElementById("remindBanner");
+  const tip = !notifOn ? `<div class="remind-item"><span class="tag tag-due">通知未开启</span><span>桌面通知还没授权：点右上角「开启提醒」并在浏览器弹窗选「允许」；授权前只会在本页面横幅看到提醒。</span></div>` : "";
+  if(!hits.length){
+    if(!notifOn){ document.getElementById("remindList").innerHTML = tip; box.classList.add("show"); }
+    else box.classList.remove("show");
+    return;
+  }
+  hits.sort((a,b)=> (a.s.left??999)-(b.s.left??999));
+  document.getElementById("remindList").innerHTML = tip + hits.map(({t,s})=>{
+    const tag = s.key==="overdue"?"已逾期":(isIU(t)?"重要紧急 · 临期":"临期");
+    const cls = s.key==="overdue"?"tag-overdue":"tag-due";
+    const iuTag = isIU(t)?'<span class="tag tag-iu">重要紧急</span>':"";
+    return `<div class="remind-item">
+      <span class="tag ${cls}">${tag}</span>${iuTag}
+      <span><strong>${esc(t.title)}</strong></span>
+      <span class="hint">${t.level1} · ${esc(t.level2)} ｜ ${s.label} ｜ 提醒提前期 ${t.lead} 天</span>
+    </div>`;
+  }).join("");
+  box.classList.add("show");
+}
+
+/* ================= 操作 ================= */
+function handleAct(act,id){
+  const t = state.list.find(x=>x.id===id); if(!t) return;
+  if(act==="edit") openModal(t);
+  else if(act==="toggle"){
+    t.status = t.status==="已完成"?"未完成":"已完成";
+    if(t.status==="已完成") t.progress=100; else if(t.progress===100) t.progress=60;
+    persistUpsert(t); render();
+  }
+  else if(act==="del"){
+    if(confirm(`确认删除「${t.title}」？`)){ state.list=state.list.filter(x=>x.id!==id); persistRemove(id); render(); }
+  }
+}
+function toggleSub(id, idx, checked){
+  const t = state.list.find(x=>x.id===id); if(!t) return;
+  const subs = subsOf(t);
+  if(!subs[idx]) return;
+  subs[idx].done = checked;
+  t.subs = subs;
+  const st = subStat(t);
+  t.progress = st.total? Math.round(st.done/st.total*100) : t.progress;
+  if(st.total>0){
+    if(st.done===st.total){ t.status="已完成"; t.progress=100; }
+    else if(t.status==="已完成"){ t.status="未完成"; } // 取消勾选后不再是全部完成，自动退回未完成
+  }
+  persistUpsert(t); render();
+}
+
+/* ================= 模态框 ================= */
+const mask = document.getElementById("modalMask");
+function fillLevel2(){
+  const l1 = document.getElementById("f_level1").value;
+  const sel = document.getElementById("f_level2");
+  const opts = l1==="工作"?WORK_L2:PERSONAL_L2;
+  sel.innerHTML = opts.map(o=>`<option value="${o}">${o}</option>`).join("");
+}
+function openModal(t){
+  state.editingId = t?t.id:null;
+  document.getElementById("modalTitle").textContent = t?"编辑待办":"新增待办";
+  document.getElementById("f_title").value = t?t.title:"";
+  document.getElementById("f_level1").value = t?t.level1:"工作";
+  fillLevel2();
+  document.getElementById("f_level2").value = t?t.level2:WORK_L2[0];
+  document.getElementById("f_created").value = t?t.created:todayStr();
+  document.getElementById("f_due").value = t?t.due:"";
+  document.getElementById("f_plan").value = t?t.plan:"";
+  document.getElementById("f_importance").value = t?t.importance:"高";
+  document.getElementById("f_urgency").value = t?t.urgency:"高";
+  document.getElementById("f_lead").value = t?t.lead:1;
+  document.getElementById("f_progress").value = t?effProgress(t):0;
+  document.getElementById("f_status").value = t?t.status:"未完成";
+  document.getElementById("f_subs").value = t?subsOf(t).map(x=>x.text).join("\n"):"";
+  document.getElementById("f_note").value = t?(t.note||""):"";
+  document.getElementById("progressLabel").textContent = (t?effProgress(t):0)+"%";
+  checkLeadWarn();
+  mask.classList.add("show");
+}
+function todayStr(){ const d=new Date(); const p=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
+function checkLeadWarn(){
+  const iu = document.getElementById("f_importance").value==="高" && document.getElementById("f_urgency").value==="高";
+  const lead = Number(document.getElementById("f_lead").value||0);
+  document.getElementById("leadWarn").classList.toggle("show", iu && lead<1);
+}
+function closeModal(){ mask.classList.remove("show"); state.editingId=null; }
+
+document.getElementById("f_level1").onchange=fillLevel2;
+["f_importance","f_urgency","f_lead"].forEach(id=>document.getElementById(id).oninput=checkLeadWarn);
+document.getElementById("f_progress").oninput=e=>document.getElementById("progressLabel").textContent=e.target.value+"%";
+document.getElementById("f_status").onchange=e=>{
+  if(e.target.value==="已完成") document.getElementById("f_progress").value=100;
+  document.getElementById("progressLabel").textContent=document.getElementById("f_progress").value+"%";
+};
+
+function saveModal(){
+  const title = document.getElementById("f_title").value.trim();
+  if(!title){ alert("请填写事项标题"); return; }
+  const iu = document.getElementById("f_importance").value==="高" && document.getElementById("f_urgency").value==="高";
+  let lead = Number(document.getElementById("f_lead").value||0);
+  if(iu && lead<1){ lead=1; } // 重要紧急强制至少提前 1 天提醒
+  // 解析子事项清单：按文本匹配保留原有勾选状态
+  const oldRec = state.editingId ? state.list.find(x=>x.id===state.editingId) : null;
+  const oldDone = {};
+  subsOf(oldRec||{}).forEach(x=>{ oldDone[x.text]=!!x.done; });
+  const subs = document.getElementById("f_subs").value.split("\n").map(s=>s.trim()).filter(Boolean)
+    .map(text=>({ text, done: !!oldDone[text] }));
+  const subDone = subs.filter(x=>x.done).length;
+  const data = {
+    title,
+    level1: document.getElementById("f_level1").value,
+    level2: document.getElementById("f_level2").value,
+    created: document.getElementById("f_created").value,
+    due: document.getElementById("f_due").value,
+    plan: document.getElementById("f_plan").value,
+    importance: document.getElementById("f_importance").value,
+    urgency: document.getElementById("f_urgency").value,
+    lead,
+    subs,
+    progress: subs.length? Math.round(subDone/subs.length*100) : Number(document.getElementById("f_progress").value),
+    status: document.getElementById("f_status").value,
+    note: document.getElementById("f_note").value.trim(),
+    notified: ""
+  };
+  if(subs.length && subDone===subs.length){ data.status="已完成"; data.progress=100; }
+  else if(data.status==="已完成"){ data.progress=100; }
+  let rec;
+  if(state.editingId){
+    rec = state.list.find(x=>x.id===state.editingId);
+    Object.assign(rec,data);
+  }else{
+    rec = {id:uid(), ...data};
+    state.list.push(rec);
+  }
+  persistUpsert(rec); closeModal(); render();
+}
+
+/* ================= 通知 ================= */
+async function ensureNotify(){
+  if(!("Notification" in window)){ alert("当前浏览器不支持桌面通知"); return; }
+  if(Notification.permission==="denied"){ alert("通知权限已被拒绝：请点击地址栏左侧锁形/权限图标，把「通知」改为允许，再刷新页面。"); return; }
+  if(Notification.permission==="granted"){ alert("桌面提醒已处于开启状态"); fireNotifications(); updateNotifyBtn(); return; }
+  const p = await Notification.requestPermission();
+  if(p==="granted"){ alert("桌面提醒已开启"); fireNotifications(); }
+  else if(p==="denied"){ alert("通知权限被拒绝：请在浏览器站点设置中把通知改为允许。"); }
+  updateNotifyBtn();
+}
+function testNotify(){
+  if(!("Notification" in window)){ alert("当前浏览器不支持桌面通知"); return; }
+  const fire=()=>{ new Notification("🔔 测试通知", {body:"看到这条弹窗，说明这台电脑的桌面提醒已打通。"}); };
+  if(Notification.permission==="granted"){ fire(); }
+  else if(Notification.permission==="denied"){ alert("通知权限被拒绝：请点地址栏锁形图标，把通知改为允许，再刷新页面。"); }
+  else{ Notification.requestPermission().then(p=>{ if(p==="granted"){ fire(); updateNotifyBtn(); } else alert("通知未授权：请在弹窗里选「允许」。"); }); }
+}
+function updateNotifyBtn(){
+  const b=document.getElementById("btnNotify"); if(!b) return;
+  if(!("Notification" in window)){ b.textContent="🔕 不支持通知"; return; }
+  if(Notification.permission==="granted") b.textContent="🔔 提醒已开启";
+  else if(Notification.permission==="denied") b.textContent="🔕 通知被拒";
+  else b.textContent="🔔 开启提醒";
+}
+function fireNotifications(){
+  if(!("Notification" in window) || Notification.permission!=="granted") return;
+  const today = todayStr();
+  const seen = readNotifiedSeen();
+  Object.keys(seen).forEach(k=>{ if(!k.endsWith("@"+today)) delete seen[k]; }); // 清掉非今天的旧标记
+  state.list.forEach(t=>{
+    if(t.status==="已完成") return;
+    const s = calcStatus(t);
+    if(s.key==="due" || s.key==="overdue"){
+      const flag = t.id+"@"+today;
+      if(!seen[flag]){
+        new Notification("待办提醒："+t.title, {body:`${t.level1}·${t.level2}｜${s.label}｜重要度${t.importance} / 紧急度${t.urgency}`});
+        seen[flag]=true;
+      }
+    }
+  });
+  writeNotifiedSeen(seen);
+}
+
+/* ================= 导入导出 ================= */
+document.getElementById("btnExport").onclick=()=>{
+  const blob = new Blob([JSON.stringify(state.list,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="待办事项备份_"+todayStr()+".json"; a.click();
+};
+document.getElementById("btnImport").onclick=()=>document.getElementById("fileInput").click();
+document.getElementById("fileInput").onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(Array.isArray(d)){ state.list=d; persistReplaceAll(); render(); alert("导入成功"); } }catch(err){ alert("文件格式不正确"); } };
+  r.readAsText(f); e.target.value="";
+};
+
+/* ================= 事件绑定 ================= */
+document.getElementById("btnAdd").onclick=()=>openModal(null);
+document.getElementById("btnCloseModal").onclick=closeModal;
+document.getElementById("btnCancel").onclick=closeModal;
+document.getElementById("btnSave").onclick=saveModal;
+document.getElementById("btnNotify").onclick=ensureNotify;
+document.getElementById("btnTest").onclick=testNotify;
+document.getElementById("searchBox").oninput=e=>{state.search=e.target.value; render();};
+document.getElementById("statusFilter").onchange=e=>{state.status=e.target.value; render();};
+document.getElementById("priorityFilter").onchange=e=>{state.priority=e.target.value; render();};
+document.getElementById("viewTable").onclick=()=>switchView("table");
+document.getElementById("viewMatrix").onclick=()=>switchView("matrix");
+function switchView(v){
+  state.view=v;
+  document.getElementById("viewTable").classList.toggle("active",v==="table");
+  document.getElementById("viewMatrix").classList.toggle("active",v==="matrix");
+  document.getElementById("tableView").style.display=v==="table"?"":"none";
+  document.getElementById("matrixView").style.display=v==="matrix"?"grid":"none";
+  render();
+}
+mask.onclick=e=>{ if(e.target===mask) closeModal(); };
+
+/* ================= 工具 ================= */
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ================= 主渲染 ================= */
+function render(){
+  renderStats(); renderTabs(); renderRemind(); updateNotifyBtn();
+  if(state.view==="table") renderTable(); else renderMatrix();
+}
+boot();
+setInterval(async ()=>{ await syncFromCloud(); render(); fireNotifications(); }, 5*60*1000);
+</script>
+</body>
+</html>
