@@ -1,104 +1,298 @@
 [
   {
-    "id": "t20261125a",
-    "title": "固态电池 A 样结项评审材料定稿",
+    "title": "IATF16949体系审核问题点完成情况跟进",
     "level1": "工作",
     "level2": "研发项目",
-    "created": "2026-11-25",
-    "due": "2026-12-02",
+    "created": "2026-12-01",
+    "due": "2026-12-10",
+    "plan": "2026-12-10",
+    "importance": "高",
+    "urgency": "中",
+    "lead": 1,
+    "progress": 0,
+    "status": "未完成",
+    "note": "跟质量部一起跟进，质量部已建沟通群，清单已共享群文件",
+    "id": "tmx49whb5p9s6z",
+    "subs": [
+      {
+        "text": "1.12月10日",
+        "done": false
+      },
+      {
+        "text": "2.12月15日",
+        "done": false
+      },
+      {
+        "text": "3.12月20日",
+        "done": false
+      },
+      {
+        "text": "4.12月27日",
+        "done": false
+      },
+      {
+        "text": "5.12月30日",
+        "done": false
+      }
+    ],
+    "notified": ""
+  },
+  {
+    "title": "智元项目立项",
+    "level1": "工作",
+    "level2": "研发项目",
+    "created": "2026-12-01",
+    "due": "2026-12-20",
+    "plan": "2026-12-15",
+    "importance": "高",
+    "urgency": "中",
+    "lead": 3,
+    "progress": 0,
+    "status": "未完成",
+    "note": "",
+    "id": "tmx4ao2j1upbln",
+    "subs": [
+      {
+        "text": "1.项目报告分工",
+        "done": false
+      },
+      {
+        "text": "2.召集项目成员开会，并告知分工",
+        "done": false
+      },
+      {
+        "text": "3.督促完成各模块报告，并汇总",
+        "done": false
+      },
+      {
+        "text": "4.立项评审",
+        "done": false
+      }
+    ],
+    "notified": ""
+  },
+  {
+    "title": "采购清单",
+    "level1": "个人",
+    "level2": "生活",
+    "created": "2026-12-01",
+    "due": "2026-12-01",
     "plan": "2026-12-01",
     "importance": "高",
     "urgency": "高",
-    "progress": 60,
-    "status": "未完成",
-    "lead": 2,
-    "note": "含试验数据汇总与结项 PPT",
-    "notified": "t20261125a@2026-12-09",
-    "subs": []
-  },
-  {
-    "id": "t20261128b",
-    "title": "产线 6S 月度自查与问题整改",
-    "level1": "工作",
-    "level2": "精益",
-    "created": "2026-11-28",
-    "due": "2026-12-05",
-    "plan": "",
-    "importance": "中",
-    "urgency": "中",
-    "progress": 30,
-    "status": "未完成",
     "lead": 1,
-    "note": "对照 6S 检查表逐项拍照留档",
-    "notified": "t20261128b@2026-12-09",
-    "subs": []
+    "progress": 100,
+    "status": "已完成",
+    "note": "牛奶、燕麦、手套",
+    "id": "tmx4ab3mw060h1",
+    "notified": ""
   },
   {
-    "id": "t20261129c",
-    "title": "客户年度报价方案核对发出",
+    "title": "市场销售部档案整理",
     "level1": "工作",
     "level2": "市场销售",
-    "created": "2026-11-29",
-    "due": "2026-11-30",
-    "plan": "",
+    "created": "2026-12-01",
+    "due": "2026-12-11",
+    "plan": "2026-12-10",
+    "importance": "高",
+    "urgency": "中",
+    "lead": 1,
+    "progress": 0,
+    "status": "未完成",
+    "note": "主要整理销售合同，合同命名标准化，跟合同清单对齐",
+    "id": "tmx49z5cks9iys",
+    "notified": ""
+  },
+  {
+    "title": "宝山项目干法线布局评审",
+    "level1": "工作",
+    "level2": "研发项目",
+    "created": "2026-12-01",
+    "due": "2026-12-03",
+    "plan": "2026-12-02",
     "importance": "高",
     "urgency": "高",
-    "progress": 80,
-    "status": "未完成",
     "lead": 1,
-    "note": "待财务确认材料成本",
-    "notified": "t20261129c@2026-12-09",
-    "subs": []
+    "progress": 100,
+    "status": "已完成",
+    "note": "约腾讯会议；约会议日程；周四下午内部开，周五上午给老板汇报",
+    "id": "tmx4sawp6z7t64",
+    "notified": ""
   },
   {
-    "id": "t20261120d",
-    "title": "标准工时测定：装配工位 3",
+    "title": "工装加工需求审批流程",
     "level1": "工作",
     "level2": "精益",
-    "created": "2026-11-20",
-    "due": "2026-12-10",
-    "plan": "2026-12-08",
-    "importance": "中",
-    "urgency": "低",
-    "progress": 15,
-    "status": "未完成",
-    "lead": 3,
-    "note": "MTM-UAS 编码赋值",
-    "notified": "t20261120d@2026-12-09",
-    "subs": []
-  },
-  {
-    "id": "t20261115e",
-    "title": "体检报告复查（肺部结节随访）",
-    "level1": "个人",
-    "level2": "健康",
-    "created": "2026-11-15",
-    "due": "2026-12-15",
-    "plan": "",
+    "created": "2026-12-01",
+    "due": "2026-12-02",
+    "plan": "2026-12-02",
     "importance": "高",
-    "urgency": "中",
-    "progress": 0,
-    "status": "未完成",
-    "lead": 7,
-    "note": "带既往 CT 片对比",
-    "notified": "t20261115e@2026-12-09",
-    "subs": []
+    "urgency": "高",
+    "lead": 1,
+    "progress": 100,
+    "status": "已完成",
+    "note": "跟IT确认",
+    "subs": [
+      {
+        "text": "跟IT沟通需求；",
+        "done": true
+      },
+      {
+        "text": "IT修改流程后进行验证并确认",
+        "done": true
+      }
+    ],
+    "id": "tmx4sbzmwc963m",
+    "notified": ""
   },
   {
-    "id": "t20261126f",
-    "title": "缴纳本月房贷与信用卡账单",
-    "level1": "个人",
-    "level2": "财务",
-    "created": "2026-11-26",
-    "due": "2026-12-08",
-    "plan": "",
-    "importance": "中",
-    "urgency": "中",
+    "title": "跟IT沟通研发项目工时填报问题",
+    "level1": "工作",
+    "level2": "研发项目",
+    "created": "2026-12-01",
+    "due": "2026-12-04",
+    "plan": "2026-12-02",
+    "importance": "高",
+    "urgency": "高",
+    "lead": 1,
+    "progress": 100,
+    "status": "已完成",
+    "note": "1.项目阶段问题；2.加班打卡跨天问题；3.同一天重复填报并审批通过问题",
+    "subs": [
+      {
+        "text": "1.项目阶段问题；",
+        "done": true
+      },
+      {
+        "text": "2.加班打卡跨天问题；",
+        "done": true
+      },
+      {
+        "text": "3.同一天重复填报并审批通过问题",
+        "done": true
+      }
+    ],
+    "id": "tmx455tjbl3p4k",
+    "notified": ""
+  },
+  {
+    "title": "合理化建议评审",
+    "level1": "工作",
+    "level2": "精益",
+    "created": "2026-12-01",
+    "due": "2026-12-03",
+    "plan": "2026-12-02",
+    "importance": "高",
+    "urgency": "高",
+    "lead": 1,
+    "progress": 100,
+    "status": "已完成",
+    "note": "1.整理清单，确认参会人员；2.约日程；3.打印评审表",
+    "subs": [
+      {
+        "text": "1.整理清单，确认参会人员；",
+        "done": true
+      },
+      {
+        "text": "2.约日程；",
+        "done": true
+      },
+      {
+        "text": "3.打印评审表",
+        "done": true
+      },
+      {
+        "text": "4.奖励发人事",
+        "done": true
+      }
+    ],
+    "id": "tmx458elxaorx6",
+    "notified": ""
+  },
+  {
+    "title": "研发项目管理制度评审及发布",
+    "level1": "工作",
+    "level2": "研发项目",
+    "created": "2026-12-01",
+    "due": "2026-12-25",
+    "plan": "2026-12-18",
+    "importance": "高",
+    "urgency": "高",
+    "lead": 3,
     "progress": 0,
     "status": "未完成",
-    "lead": 3,
+    "note": "先评审再发布",
+    "subs": [
+      {
+        "text": "1.确认评审人员，先发邮件将文件发给评审人员；",
+        "done": false
+      },
+      {
+        "text": "2.赵嫣然、王鑫意见反馈；",
+        "done": false
+      },
+      {
+        "text": "3.流程发布文件",
+        "done": false
+      }
+    ],
+    "id": "tmx4i35tx75nv1",
+    "notified": ""
+  },
+  {
+    "id": "tmxclg0m13shre",
+    "title": "2026年确收计划",
+    "level1": "工作",
+    "level2": "市场销售",
+    "created": "2026-12-07",
+    "due": "2026-12-07",
+    "plan": "2026-12-07",
+    "importance": "高",
+    "urgency": "高",
+    "lead": 1,
+    "subs": [
+      {
+        "text": "1.确认表格格式，发群里通知大家填写",
+        "done": true
+      },
+      {
+        "text": "2.提醒大家填写，并进行汇总，汇总后发给杨总",
+        "done": true
+      }
+    ],
+    "progress": 100,
+    "status": "已完成",
     "note": "",
-    "notified": "t20261126f@2026-12-09",
-    "subs": []
+    "notified": ""
+  },
+  {
+    "id": "tmxclmah0ek9gy",
+    "title": "合理化建议奖励公告",
+    "level1": "工作",
+    "level2": "精益",
+    "created": "2026-12-07",
+    "due": "2026-12-07",
+    "plan": "2026-12-07",
+    "importance": "高",
+    "urgency": "高",
+    "lead": 1,
+    "subs": [
+      {
+        "text": "1.清单确认",
+        "done": true
+      },
+      {
+        "text": "2.公告海报制作",
+        "done": true
+      },
+      {
+        "text": "3.公告发布",
+        "done": true
+      }
+    ],
+    "progress": 100,
+    "status": "已完成",
+    "note": "",
+    "notified": ""
   }
 ]
