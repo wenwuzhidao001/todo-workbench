@@ -151,7 +151,7 @@
   <section class="stats" id="stats"></section>
 
   <div id="localModeTip" style="background:#eef4ff;border:1px solid #c7dcfb;color:#2b5a9e;border-radius:10px;padding:9px 13px;font-size:13px;margin:12px 0;">
-    📌 当前为<b>本地存储模式</b>：新增/编辑/勾选只保存在本机浏览器；微信定时推送以仓库快照为准，更新待办后请点「导出」生成 JSON 并同步到仓库。
+    📌 正在连接云端…
   </div>
 
   <!-- 提醒横幅 -->
@@ -284,9 +284,10 @@
 
 <script>
 /* ================= 数据层 ================= */
-/* ================= 云端配置（接入腾讯云开发 CloudBase 后填入环境 ID） ================= */
-// GitHub 仓库 raw 快照地址（私有仓匿名不可读，读不到时自动走本机本地模式）
-const REPO_RAW = "https://raw.githubusercontent.com/wenwuzhidao001/todo-workbench/main/todos.json";
+/* ================= 云端配置（Supabase，单账号自用） ================= */
+// 接入 Supabase 后，把下面两个值替换为控制台 → Settings → API 中的 Project URL 与 anon public key
+const SUPABASE_URL = "https://vhkqicbacctfrpnxiife.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_zR3e37KkgSN3YJGIJiem8g_3Zcc-Tlu";
 
 const STORE_KEY = "todo_workbench_v1";
 const WORK_L2 = ["研发项目","精益","市场销售"];
@@ -333,30 +334,45 @@ function readNotifiedSeen(){
 }
 function writeNotifiedSeen(obj){ try{ localStorage.setItem(NOTIFIED_KEY, JSON.stringify(obj)); }catch(e){} }
 
-/* ---------- 云端适配（GitHub 仓库 raw 快照） ---------- */
-/* 纯静态前端无法安全提交仓库：新增/编辑/删除只写本机 localStorage；
-   仓库 todos.json 作为定时推送的快照源，需通过导出文件在仓库侧更新。 */
+/* ---------- 云端适配（Supabase REST，前端直连） ---------- */
 let cloudReady = false;
 
-async function fetchRemote(){
-  const resp = await fetch(REPO_RAW);
-  if(!resp.ok) throw new Error("HTTP "+resp.status);
-  return await resp.json();
+function sbHeaders(){
+  return {
+    apikey: SUPABASE_ANON_KEY,
+    Authorization: "Bearer " + SUPABASE_ANON_KEY,
+    "Content-Type": "application/json",
+    Prefer: "return=representation,resolution=merge-duplicates"
+  };
+}
+async function sbFetch(path, options){
+  options = options || {};
+  const resp = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+    method: options.method || "GET",
+    headers: sbHeaders(),
+    body: options.body != null ? JSON.stringify(options.body) : undefined
+  });
+  if(!resp.ok) throw new Error("Supabase HTTP " + resp.status);
+  const ct = resp.headers.get("content-type") || "";
+  return ct.includes("application/json") ? await resp.json() : null;
 }
 
 async function initCloud(){
+  if(!/^https:\/\//.test(SUPABASE_URL) || SUPABASE_ANON_KEY === "YOUR-ANON-KEY"){
+    cloudReady = false; return false;
+  }
   try{
-    const list = await fetchRemote();
-    cloudReady = Array.isArray(list);
-  }catch(e){ console.warn("仓库快照不可达，已切换本地模式", e); cloudReady = false; }
+    await sbFetch("todos?select=*");
+    cloudReady = true;
+  }catch(e){ console.warn("Supabase 不可达，已切换本地模式", e); cloudReady = false; }
   return cloudReady;
 }
 
 const cloud = {
-  async fetchAll(){ return await fetchRemote(); },
-  async upsert(){ /* 静态前端不回写仓库，仅存本机 */ },
-  async remove(){ /* 静态前端不回写仓库，仅存本机 */ },
-  async replaceAll(){ /* 静态前端不回写仓库，仅存本机 */ }
+  async fetchAll(){ return await sbFetch("todos?select=*"); },
+  async upsert(rec){ await sbFetch("todos", { method: "POST", body: rec }); },
+  async remove(id){ await sbFetch("todos?id=eq." + encodeURIComponent(id), { method: "DELETE" }); },
+  async replaceAll(list){ for(const rec of list) await cloud.upsert(rec); }
 };
 
 /* ---------- 统一持久化：先写本地缓存，再异步同步云端 ---------- */
@@ -377,26 +393,26 @@ let state = { list: [], tab:"全部", view:"table", search:"", status:"", priori
 
 async function boot(){
   await initCloud();
-  let list = readLocal(); // 本机缓存优先
+  let list = [];
   if(cloudReady){
     try{
       const remote = await cloud.fetchAll();
-      // 仅当本机无缓存时，才采用仓库远端快照，避免覆盖本机尚未上传的改动
-      if((!list || !list.length) && Array.isArray(remote) && remote.length) list = remote;
-    }catch(e){ console.warn("远端读取失败，使用本地缓存", e); }
+      if(Array.isArray(remote)) list = remote;
+    }catch(e){ console.warn("云端读取失败，回退本地缓存", e); list = []; }
   }
+  if(!list || !list.length) list = readLocal(); // 云端为空或不可达时，回退本机缓存
   state.list = list;
   reconcileAll();
   render();
   fireNotifications();
 }
 
-/* 定时拉取仓库快照；本机已有数据时不覆盖，改动仍以本机为准 */
+/* 定时拉取云端；云端有数据即以云端为准，保证多设备一致 */
 async function syncFromCloud(){
   if(!cloudReady) return;
   try{
     const remote = await cloud.fetchAll();
-    if(Array.isArray(remote) && remote.length && (!state.list || !state.list.length)){
+    if(Array.isArray(remote) && remote.length){
       state.list = remote; reconcileAll(); render();
     }
   }catch(e){ console.warn("云端同步失败", e); }
@@ -794,8 +810,19 @@ mask.onclick=e=>{ if(e.target===mask) closeModal(); };
 function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 /* ================= 主渲染 ================= */
+function updateTip(){
+  const el = document.getElementById("localModeTip");
+  if(!el) return;
+  if(cloudReady){
+    el.style.background="#eef4ff"; el.style.borderColor="#c7dcfb"; el.style.color="#2b5a9e";
+    el.innerHTML="☁️ 已连接<b>云端</b>：新增/编辑/勾选实时保存，多设备、手机看到的是同一份数据；微信定时推送读取云端数据。";
+  }else{
+    el.style.background="#fff7ed"; el.style.borderColor="#fed7aa"; el.style.color="#9a3412";
+    el.innerHTML="📌 当前为<b>离线本地模式</b>：改动只保存在本机浏览器；联网并配置云端后会自动同步。";
+  }
+}
 function render(){
-  renderStats(); renderTabs(); renderRemind(); updateNotifyBtn();
+  renderStats(); renderTabs(); renderRemind(); updateNotifyBtn(); updateTip();
   if(state.view==="table") renderTable(); else renderMatrix();
 }
 boot();

@@ -1,10 +1,8 @@
 // GitHub Actions 定时扫描待办，聚合临期/逾期项推送到 Server酱（微信）。
 // 无第三方依赖，Node 18+ 原生运行。
-// 读取仓库根目录 todos.json；推送成功后回写 notified 去重标记，由 workflow 提交回仓库。
-const fs = require('fs');
-const path = require('path');
-
-const TODOS_FILE = path.join(process.cwd(), 'todos.json');
+// 数据源：Supabase todos 表；命中推送后回写 notified 去重标记。
+const SB_URL = process.env.SUPABASE_URL;
+const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
 const KEY = process.env.SERVERCHAN_SENDKEY;
 
 // ---------- 北京时间工具 ----------
@@ -21,6 +19,28 @@ function daysLeftBJ(dateStr) {
   return Math.round((d - today) / 86400000);
 }
 function esc(s) { return String(s == null ? '' : s).replace(/[|*_`\n]/g, ' '); }
+
+// ---------- Supabase 读写（service_role，绕过 RLS） ----------
+async function sbGet() {
+  const r = await fetch(SB_URL + '/rest/v1/todos?select=*', {
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
+  });
+  if (!r.ok) throw new Error('Supabase GET ' + r.status);
+  return await r.json();
+}
+async function sbPatch(id, notified) {
+  const r = await fetch(SB_URL + '/rest/v1/todos?id=eq.' + encodeURIComponent(id), {
+    method: 'PATCH',
+    headers: {
+      apikey: SB_KEY,
+      Authorization: 'Bearer ' + SB_KEY,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal'
+    },
+    body: JSON.stringify({ notified })
+  });
+  if (!r.ok) throw new Error('Supabase PATCH ' + r.status);
+}
 
 function sendServerChan(key, title, desp) {
   return new Promise((resolve) => {
@@ -46,9 +66,13 @@ function sendServerChan(key, title, desp) {
 
 async function main() {
   const report = { today: todayBJ(), hits: 0, pushed: false, written: 0, push: null, skipped: 0 };
+  if (!SB_URL || !SB_KEY) { report.error = 'missing SUPABASE_URL / SUPABASE_SERVICE_KEY secret'; console.log(JSON.stringify(report)); return; }
   if (!KEY) { report.error = 'missing SERVERCHAN_SENDKEY secret'; console.log(JSON.stringify(report)); return; }
 
-  const rows = JSON.parse(fs.readFileSync(TODOS_FILE, 'utf8'));
+  let rows;
+  try { rows = await sbGet(); }
+  catch (e) { report.error = 'read Supabase failed: ' + String(e && e.message || e); console.log(JSON.stringify(report)); return; }
+
   const today = todayBJ();
   const hits = [];
 
@@ -89,11 +113,11 @@ async function main() {
 
   if (pushRes.ok) {
     report.pushed = true;
-    for (const h of hits) h.r.notified = h.flag;
-    fs.writeFileSync(TODOS_FILE, JSON.stringify(rows, null, 2) + '\n');
+    for (const h of hits) { await sbPatch(h.r.id, h.flag); }
     report.written = hits.length;
   }
   console.log(JSON.stringify(report));
+  process.exit(0);
 }
 
 main().catch((e) => {
