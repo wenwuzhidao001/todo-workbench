@@ -699,6 +699,15 @@ function saveModal(){
   const subs = document.getElementById("f_subs").value.split("\n").map(s=>s.trim()).filter(Boolean)
     .map(text=>({ text, done: !!oldDone[text] }));
   const subDone = subs.filter(x=>x.done).length;
+  // 状态与进度按子项进度为准：有子项时，未全部勾完一律退回未完成；无子项时尊重手动选择
+  let status = document.getElementById("f_status").value;
+  let progress = subs.length? Math.round(subDone/subs.length*100) : Number(document.getElementById("f_progress").value);
+  if(subs.length){
+    if(subDone===subs.length){ status="已完成"; progress=100; }
+    else { status="未完成"; }
+  }else if(status==="已完成"){
+    progress=100;
+  }
   const data = {
     title,
     level1: document.getElementById("f_level1").value,
@@ -710,13 +719,11 @@ function saveModal(){
     urgency: document.getElementById("f_urgency").value,
     lead,
     subs,
-    progress: subs.length? Math.round(subDone/subs.length*100) : Number(document.getElementById("f_progress").value),
-    status: document.getElementById("f_status").value,
+    progress,
+    status,
     note: document.getElementById("f_note").value.trim(),
     notified: ""
   };
-  if(subs.length && subDone===subs.length){ data.status="已完成"; data.progress=100; }
-  else if(data.status==="已完成"){ data.progress=100; }
   let rec;
   if(state.editingId){
     rec = state.list.find(x=>x.id===state.editingId);
